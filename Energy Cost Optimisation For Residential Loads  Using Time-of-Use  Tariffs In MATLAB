@@ -1,0 +1,67 @@
+clc
+clear
+close all
+
+nL=input('how many loads? ');
+while nL<=0||fix(nL)~=nL
+disp('nope, positive integer please')
+nL=input('how many loads? ');
+end
+
+dta=zeros(nL,2);
+for i=1:nL
+fprintf('load %d\n',i)
+pwr=input('power (kW): ');
+while pwr<=0
+pwr=input('again: ');
+end
+dur=input('hrs (1-24): ');
+while dur<1||dur>24
+dur=input('again: ');
+end
+dta(i,1)=pwr;
+dta(i,2)=dur;
+end
+
+bs=4.95;
+hr=0:23;
+rt=ones(24,1)*bs;
+pk=(hr>=6 & hr<10)|(hr>=18 & hr<22);
+nt=(hr>=22)|(hr<5);
+rt(pk)=bs*1.25;
+rt(nt)=bs*0.95;
+
+ch=cell(nL,1);
+tc=0;
+for i=1:nL
+pp=dta(i,1);
+dd=dta(i,2);
+[~,ind]=sort(rt);
+sel=ind(1:dd);
+ch{i}=sort(sel-1);
+tc=tc+pp*sum(rt(sel));
+end
+
+R=1000;
+rc=zeros(R,1);
+for r=1:R
+tmp=0;
+for i=1:nL
+pp=dta(i,1);
+dd=dta(i,2);
+sel=randperm(24,dd);
+tmp=tmp+pp*sum(rt(sel));
+end
+rc(r)=tmp;
+end
+
+av=mean(rc);
+sav=(1 - tc/av)*100;
+
+fprintf('opt cost=Rs %.2f\n',tc)
+fprintf('rand avg=Rs %.2f\n',av)
+fprintf('save ~ %.2f%%\n',sav)
+
+for i=1:nL
+fprintf('load %d -> hrs %s\n',i,mat2str(ch{i}))
+end
